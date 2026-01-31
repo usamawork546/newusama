@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AnyImage - Turn Any Image into a Clickable Social Card</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6B35;
+            --primary-dark: #E55A2B;
+            --secondary: #004E89;
+            --accent: #FFD23F;
+            --bg-dark: #0A0E27;
+            --bg-light: #F8F9FA;
+            --text-dark: #1A1A2E;
+            --text-light: #E8E8E8;
+            --border: #E0E0E0;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #0A0E27 0%, #16213E 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 60px 20px 40px;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(255, 107, 53, 0.15), transparent 70%);
+            pointer-events: none;
+            animation: pulse 8s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.5; }
+            50% { transform: translateX(-50%) scale(1.1); opacity: 0.8; }
+        }
+
+        .logo {
+            font-family: 'DM Serif Display', serif;
+            font-size: 3.5rem;
+            font-weight: 400;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .tagline {
+            font-size: 1.3rem;
+            color: var(--text-light);
+            opacity: 0.85;
+            font-weight: 300;
+            animation: fadeIn 1s ease-out 0.3s backwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 0.85; }
+        }
+
+        /* Main Content */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-top: 40px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Card Styles */
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 35px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 25px;
+            color: var(--accent);
+        }
+
+        /* Upload Section */
+        .upload-zone {
+            border: 3px dashed rgba(255, 107, 53, 0.4);
+            border-radius: 15px;
+            padding: 50px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 107, 53, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-zone::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(45deg, transparent, rgba(255, 107, 53, 0.1), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
+        }
+
+        .upload-zone:hover::before {
+            transform: translateX(100%);
+        }
+
+        .upload-zone:hover {
+            border-color: var(--primary);
+            background: rgba(255, 107, 53, 0.1);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        .upload-text {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .upload-subtext {
+            font-size: 0.95rem;
+            opacity: 0.7;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* Form Inputs */
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 500;
+            color: var(--accent);
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            color: var(--text-light);
+            font-size: 1rem;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+
+        .form-input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        textarea.form-input {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* Preview Section */
+        .preview-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            color: var(--text-light);
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-2px);
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.3);
+        }
+
+        /* Social Card Previews */
+        .preview-container {
+            margin-top: 25px;
+        }
+
+        .social-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .card-image {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .card-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-content {
+            padding: 20px;
+            color: var(--text-dark);
+        }
+
+        .card-content-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-dark);
+        }
+
+        .card-content-description {
+            font-size: 0.95rem;
+            color: #666;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .card-content-url {
+            font-size: 0.85rem;
+            color: #999;
+            text-decoration: none;
+        }
+
+        /* Twitter Preview */
+        .twitter-card {
+            border: 1px solid #E1E8ED;
+        }
+
+        .twitter-card .card-image {
+            height: 250px;
+        }
+
+        /* Facebook Preview */
+        .facebook-card .card-image {
+            height: 280px;
+        }
+
+        /* LinkedIn Preview */
+        .linkedin-card {
+            border: 1px solid #DBDBDB;
+        }
+
+        .linkedin-card .card-image {
+            height: 260px;
+        }
+
+        /* Generate Button */
+        .generate-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Outfit', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 10px 30px rgba(255, 107, 53, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .generate-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
+        }
+
+        .generate-btn:hover::before {
+            transform: translateX(100%);
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(255, 107, 53, 0.4);
+        }
+
+        .generate-btn:active {
+            transform: translateY(-1px);
+        }
+
+        /* Generated Link */
+        .generated-link-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: rgba(255, 211, 63, 0.1);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 211, 63, 0.3);
+        }
+
+        .generated-link-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 15px;
+        }
+
+        .link-display {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .link-input {
+            flex: 1;
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(255, 211, 63, 0.5);
+            border-radius: 8px;
+            color: var(--text-dark);
+            font-size: 0.95rem;
+            font-family: 'Courier New', monospace;
+        }
+
+        .copy-btn {
+            padding: 12px 25px;
+            background: var(--accent);
+            color: var(--text-dark);
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .copy-btn:hover {
+            background: #FFC61A;
+            transform: scale(1.05);
+        }
+
+        /* Image Preview */
+        .image-preview {
+            margin-top: 20px;
+            border-radius: 12px;
+            overflow: hidden;
+            max-height: 300px;
+        }
+
+        .image-preview img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .remove-image-btn {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: rgba(255, 107, 53, 0.2);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .remove-image-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 40px 20px;
+            margin-top: 60px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            opacity: 0.7;
+        }
+
+        .footer-text {
+            font-size: 0.9rem;
+        }
+
+        .footer-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .footer-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef } = React;
+
+        function AnyImageApp() {
+            const [image, setImage] = useState(null);
+            const [imageUrl, setImageUrl] = useState('');
+            const [title, setTitle] = useState('Your Amazing Title Here');
+            const [description, setDescription] = useState('Add a compelling description that makes people want to click');
+            const [destinationUrl, setDestinationUrl] = useState('https://example.com');
+            const [activeTab, setActiveTab] = useState('facebook');
+            const [generatedLink, setGeneratedLink] = useState('');
+            const fileInputRef = useRef(null);
+
+            const handleImageUpload = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        setImage(e.target.result);
+                        setImageUrl('');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const handleImageUrlSubmit = () => {
+                if (imageUrl && imageUrl.trim()) {
+                    setImage(imageUrl);
+                }
+            };
+
+            const handleRemoveImage = () => {
+                setImage(null);
+                setImageUrl('');
+                if (fileInputRef.current) {
+                    fileInputRef.current.value = '';
+                }
+            };
+
+            const generateLink = () => {
+                // Simulate link generation
+                const randomId = Math.random().toString(36).substring(7);
+                const link = `https://anyimage.io/card/${randomId}`;
+                setGeneratedLink(link);
+            };
+
+            const copyToClipboard = () => {
+                navigator.clipboard.writeText(generatedLink);
+                alert('Link copied to clipboard! 🎉');
+            };
+
+            return (
+                <div className="app-container">
+                    <header className="header">
+                        <h1 className="logo">AnyImage</h1>
+                        <p className="tagline">Turn Any Image into a Clickable Social Card</p>
+                    </header>
+
+                    <div className="main-content">
+                        {/* Left Panel - Input */}
+                        <div className="card">
+                            <h2 className="card-title">Create Your Card</h2>
+                            
+                            {/* Image Upload */}
+                            <div 
+                                className="upload-zone" 
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                <div className="upload-icon">📸</div>
+                                <p className="upload-text">Click to upload an image</p>
+                                <p className="upload-subtext">or drag and drop here</p>
+                                <input 
+                                    type="file" 
+                                    ref={fileInputRef}
+                                    accept="image/*"
+                                    onChange={handleImageUpload}
+                                />
+                            </div>
+
+                            {/* Image URL Input */}
+                            <div className="form-group" style={{marginTop: '20px'}}>
+                                <label className="form-label">Or Use Image URL</label>
+                                <div style={{display: 'flex', gap: '10px'}}>
+                                    <input 
+                                        type="text"
+                                        className="form-input"
+                                        placeholder="https://example.com/image.jpg"
+                                        value={imageUrl}
+                                        onChange={(e) => setImageUrl(e.target.value)}
+                                    />
+                                    <button 
+                                        className="copy-btn"
+                                        onClick={handleImageUrlSubmit}
+                                    >
+                                        Load
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Image Preview */}
+                            {image && (
+                                <div className="image-preview">
+                                    <img src={image} alt="Preview" />
+                                    <button 
+                                        className="remove-image-btn"
+                                        onClick={handleRemoveImage}
+                                    >
+                                        Remove Image
+                                    </button>
+                                </div>
+                            )}
+
+                            {/* Title Input */}
+                            <div className="form-group">
+                                <label className="form-label">Card Title</label>
+                                <input 
+                                    type="text"
+                                    className="form-input"
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                    placeholder="Enter your title"
+                                />
+                            </div>
+
+                            {/* Description Input */}
+                            <div className="form-group">
+                                <label className="form-label">Description</label>
+                                <textarea 
+                                    className="form-input"
+                                    value={description}
+                                    onChange={(e) => setDescription(e.target.value)}
+                                    placeholder="Enter your description"
+                                />
+                            </div>
+
+                            {/* Destination URL */}
+                            <div className="form-group">
+                                <label className="form-label">Destination URL</label>
+                                <input 
+                                    type="url"
+                                    className="form-input"
+                                    value={destinationUrl}
+                                    onChange={(e) => setDestinationUrl(e.target.value)}
+                                    placeholder="https://yourwebsite.com"
+                                />
+                            </div>
+
+                            {/* Generate Button */}
+                            <button className="generate-btn" onClick={generateLink}>
+                                Generate Shareable Link
+                            </button>
+
+                            {/* Generated Link */}
+                            {generatedLink && (
+                                <div className="generated-link-section">
+                                    <h3 className="generated-link-title">Your Shareable Link:</h3>
+                                    <div className="link-display">
+                                        <input 
+                                            type="text"
+                                            className="link-input"
+                                            value={generatedLink}
+                                            readOnly
+                                        />
+                                        <button className="copy-btn" onClick={copyToClipboard}>
+                                            Copy
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Right Panel - Preview */}
+                        <div className="card">
+                            <h2 className="card-title">Preview</h2>
+                            
+                            {/* Platform Tabs */}
+                            <div className="preview-tabs">
+                                <button 
+                                    className={`tab-btn ${activeTab === 'facebook' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('facebook')}
+                                >
+                                    Facebook
+                                </button>
+                                <button 
+                                    className={`tab-btn ${activeTab === 'twitter' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('twitter')}
+                                >
+                                    Twitter
+                                </button>
+                                <button 
+                                    className={`tab-btn ${activeTab === 'linkedin' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('linkedin')}
+                                >
+                                    LinkedIn
+                                </button>
+                            </div>
+
+                            {/* Preview Container */}
+                            <div className="preview-container">
+                                {activeTab === 'facebook' && (
+                                    <div className="social-card facebook-card">
+                                        <div className="card-image">
+                                            {image ? (
+                                                <img src={image} alt="Facebook preview" />
+                                            ) : (
+                                                'Upload an image to see preview'
+                                            )}
+                                        </div>
+                                        <div className="card-content">
+                                            <h3 className="card-content-title">{title}</h3>
+                                            <p className="card-content-description">{description}</p>
+                                            <a className="card-content-url" href={destinationUrl}>
+                                                {destinationUrl}
+                                            </a>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {activeTab === 'twitter' && (
+                                    <div className="social-card twitter-card">
+                                        <div className="card-image">
+                                            {image ? (
+                                                <img src={image} alt="Twitter preview" />
+                                            ) : (
+                                                'Upload an image to see preview'
+                                            )}
+                                        </div>
+                                        <div className="card-content">
+                                            <h3 className="card-content-title">{title}</h3>
+                                            <p className="card-content-description">{description}</p>
+                                            <a className="card-content-url" href={destinationUrl}>
+                                                {destinationUrl}
+                                            </a>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {activeTab === 'linkedin' && (
+                                    <div className="social-card linkedin-card">
+                                        <div className="card-image">
+                                            {image ? (
+                                                <img src={image} alt="LinkedIn preview" />
+                                            ) : (
+                                                'Upload an image to see preview'
+                                            )}
+                                        </div>
+                                        <div className="card-content">
+                                            <h3 className="card-content-title">{title}</h3>
+                                            <p className="card-content-description">{description}</p>
+                                            <a className="card-content-url" href={destinationUrl}>
+                                                {destinationUrl}
+                                            </a>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    <footer className="footer">
+                        <p className="footer-text">
+                            Made with ❤️ | Create beautiful social cards in seconds
+                        </p>
+                    </footer>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<AnyImageApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>
